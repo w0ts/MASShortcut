@@ -76,16 +76,17 @@ static OSStatus MASCarbonEventCallback(EventHandlerCallRef, EventRef, void*);
 
 #pragma mark Event Handling
 
-- (void) handleEvent: (EventRef) event
+/// NO when the key is not one of this monitor's, so that the next Carbon handler gets it.
+- (BOOL) handleEvent: (EventRef) event
 {
     if (GetEventClass(event) != kEventClassKeyboard) {
-        return;
+        return NO;
     }
 
     EventHotKeyID hotKeyID;
     OSStatus status = GetEventParameter(event, kEventParamDirectObject, typeEventHotKeyID, NULL, sizeof(hotKeyID), NULL, &hotKeyID);
     if (status != noErr || hotKeyID.signature != MASHotKeySignature) {
-        return;
+        return NO;
     }
 
     [_hotKeys enumerateKeysAndObjectsUsingBlock:^(MASShortcut *shortcut, MASHotKey *hotKey, BOOL *stop) {
@@ -96,6 +97,7 @@ static OSStatus MASCarbonEventCallback(EventHandlerCallRef, EventRef, void*);
             *stop = YES;
         }
     }];
+    return YES;
 }
 
 @end
@@ -103,6 +105,5 @@ static OSStatus MASCarbonEventCallback(EventHandlerCallRef, EventRef, void*);
 static OSStatus MASCarbonEventCallback(EventHandlerCallRef _, EventRef event, void *context)
 {
     MASShortcutMonitor *dispatcher = (__bridge id)context;
-    [dispatcher handleEvent:event];
-    return noErr;
+    return [dispatcher handleEvent:event] ? noErr : eventNotHandledErr;
 }
